@@ -8,6 +8,23 @@
 
 现有本地测试报告的公开脱敏快照：19 条用例，全部通过。保留结果、耗时及图表；原始请求响应、日志附件和参数值已隐藏。该页面不会重新运行测试。
 
+## 测试覆盖
+
+| 模块 | 主要场景 | 报告中的用例数 |
+| --- | --- | ---: |
+| 用户管理 | 新增、修改、查询、删除，以及缺少必填字段等异常场景 | 10 |
+| 商品管理 | 获取商品列表、查询详情、提交订单、支付 | 4 |
+| 电商业务场景 | 商品列表 → 商品详情 → 下单 → 支付 → 校验订单状态 | 5 |
+| **合计** | **现有报告中全部通过** | **19** |
+
+## 框架如何执行用例
+
+1. pytest 加载 YAML，将同一接口的多组输入展开为独立用例。
+2. 会话开始时执行登录。后续请求可读取登录响应中提取的字段。
+3. Requests 发送请求，框架根据 YAML 中的预期结果校验状态码和响应字段。
+4. JSONPath 或正则提取响应字段，结果写入本地 `extract.yaml`，供后续接口使用。
+5. Allure 按模块展示测试结果、耗时和附件。GitHub Actions 将已生成的脱敏报告发布到 GitHub Pages。
+
 ## 功能
 
 - 使用 YAML 管理接口信息、测试数据和断言。
@@ -28,14 +45,39 @@ conftest.py    pytest 全局 fixture 与测试摘要
 run.py         测试与报告入口
 ```
 
-## 开始使用
+## 编写一条 YAML 用例
+
+以用户查询为例。`baseInfo` 定义接口，`testCase` 可以包含多组输入和断言。
+
+```yaml
+- baseInfo:
+    api_name: 用户查询
+    url: /dar/user/queryUser
+    method: POST
+    header:
+      Content-Type: application/x-www-form-urlencoded;charset=UTF-8
+  testCase:
+    - case_name: 有效查询用户
+      data:
+        user_id: 10001
+      validation:
+        - contains: {msg: 查询成功}
+        - eq: {msg_code: 200}
+```
+
+`url` 填相对路径，主机地址由配置文件提供。对查询参数使用 `params`，对表单使用 `data`，对 JSON 请求体使用 `json`。登录用例通过 `extract` 保存响应中的 token，后续用例可用 `${get_extract_data(token)}` 引用。商品列表用例通过 `extract_list` 提取一组商品 ID，供后续用例使用。
+
+[用户查询 YAML](testcase/Single%20interface/queryUser.yaml) · [登录模板](data/loginName.example.yaml) · [商品列表 YAML](testcase/ProductManager/getProductList.yaml)
+
+## 本地运行
 
 在项目根目录执行（Windows PowerShell）：
 
 ```powershell
+git clone https://github.com/Heaven12499/pytest-api-automation.git
+cd pytest-api-automation
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item conf/config.example.ini conf/config.ini
 Copy-Item data/loginName.example.yaml data/loginName.yaml
 ```
@@ -45,11 +87,17 @@ Copy-Item data/loginName.example.yaml data/loginName.yaml
 本仓库包含测试客户端，不包含被测后端服务。请先启动对应测试服务，并按实际接口修改 YAML 用例。示例包含新增、修改、删除及订单操作，应连接专用测试环境。
 
 ```powershell
-python -m pytest --collect-only -q
-python run.py
+# 仅检查用例能否被 pytest 加载
+.\.venv\Scripts\python.exe -m pytest --collect-only -q
+
+# 执行全部用例并保存 Allure 原始结果
+.\.venv\Scripts\python.exe -m pytest .\testcase -v --alluredir=report/temp --clean-alluredir
+
+# 安装 Allure CLI 并加入 PATH 后，打开本次报告
+allure serve report/temp
 ```
 
-默认使用 Allure 报告；运行 `run.py` 前需安装 Allure 命令行工具并加入 PATH。报告选项位于 `conf/setting.py`。
+也可运行 `.\.venv\Scripts\python.exe run.py`，由项目统一执行测试并打开 Allure。默认报告类型在 `conf/setting.py` 设置。遇到登录失败时，先检查 `conf/config.ini` 中 `[api_envi]` 的 `host`、登录 YAML 和测试账号。
 
 ## 可选功能
 
