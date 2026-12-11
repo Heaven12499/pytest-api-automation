@@ -1,0 +1,47 @@
+name: Publish Allure report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'reports/allure-report.zip'
+      - '.github/workflows/publish-allure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract sanitized report
+        run: |
+          python -m zipfile -e reports/allure-report.zip _site
+          test -f _site/index.html
+          test -f _site/widgets/summary.json
+      - name: Upload report artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy report to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
