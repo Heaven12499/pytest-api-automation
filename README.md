@@ -43,7 +43,7 @@ python -m pytest --collect-only -q
 python run.py
 ```
 
-默认使用 Allure 报告；运行 `run.py` 前需安装 Allure 命令行工具并加入 PATH。报告选项位于 `conf/setting.py`。详细 YAML 格式见 [使用说明](使用前请阅读此文件.md)。
+默认使用 Allure 报告；运行 `run.py` 前需安装 Allure 命令行工具并加入 PATH。报告选项位于 `conf/setting.py`。
 
 ## 可选功能
 
