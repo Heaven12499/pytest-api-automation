@@ -1,0 +1,23 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.idea/
+.vscode/
+.coverage
+htmlcov/
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+conf/config.ini
+data/loginName.yaml
+data/*.xls
+data/*.xlsx
+extract.yaml
+logs/
+report/
+result/
+*.log
